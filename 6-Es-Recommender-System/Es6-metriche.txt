@@ -1,0 +1,78 @@
+['The Night Listener', 'Lady in the Water', 'Just My Luck']
+
+Tabella per Toby (similarita': pearson_correlation)
+----------------------------------------------------------------------------------
+Critic                  Sim.   Night  S.xNight    Lady   S.xLady    Luck   S.xLuck
+----------------------------------------------------------------------------------
+Lisa Rose               0.99     3.0      2.97     2.5      2.48     3.0      2.97
+Gene Seymour            0.38     3.0      1.14     3.0      1.14     1.5      0.57
+Michael Phillips (*)   -1.00     4.0     -4.00     2.5     -2.50       -         -
+Claudia Puig            0.89     4.5      4.02       -         -     3.0      2.68
+Mick LaSalle            0.92     3.0      2.77     3.0      2.77     2.0      1.85
+Jack Matthews           0.66     3.0      1.99     3.0      1.99       -         -
+----------------------------------------------------------------------------------
+Total                                    12.90              8.38              8.07
+Sim. Sum                                  3.85              2.96              3.19
+Total/Sim. Sum                            3.35              2.83              2.53
+----------------------------------------------------------------------------------
+(*) similarita' <= 0: utente mostrato ma escluso dai totali
+
+Confronto con la Tabella 2.2
+Film                Valore            Ottenuto    Atteso  Esito
+The Night Listener  Total                12.90     12.89  OK (arrotond.)
+The Night Listener  Sim. Sum              3.85      3.84  OK (arrotond.)
+The Night Listener  Total/Sim. Sum        3.35      3.35  OK
+Lady in the Water   Total                 8.38      8.38  OK
+Lady in the Water   Sim. Sum              2.96      2.95  OK (arrotond.)
+Lady in the Water   Total/Sim. Sum        2.83      2.83  OK
+Just My Luck        Total                 8.07      8.07  OK
+Just My Luck        Sim. Sum              3.19      3.18  OK (arrotond.)
+Just My Luck        Total/Sim. Sum        2.53      2.53  OK
+
+Primi 3 film suggeriti a Toby (similarita': pearson_correlation)
+1. The Night Listener     voto previsto: 3.35
+2. Lady in the Water      voto previsto: 2.83
+3. Just My Luck           voto previsto: 2.53
+
+ --- Similarità con Distanza Euclidea:
+
+Tabella per Toby (similarita': similarity_score)
+----------------------------------------------------------------------------------
+Critic                  Sim.   Night  S.xNight    Lady   S.xLady    Luck   S.xLuck
+----------------------------------------------------------------------------------
+Lisa Rose               0.35     3.0      1.04     2.5      0.87     3.0      1.04
+Gene Seymour            0.26     3.0      0.77     3.0      0.77     1.5      0.39
+Michael Phillips        0.39     4.0      1.55     2.5      0.97       -         -
+Claudia Puig            0.36     4.5      1.61       -         -     3.0      1.07
+Mick LaSalle            0.40     3.0      1.20     3.0      1.20     2.0      0.80
+Jack Matthews           0.27     3.0      0.80     3.0      0.80       -         -
+----------------------------------------------------------------------------------
+Total                                     6.98              4.62              3.30
+Sim. Sum                                  2.02              1.66              1.36
+Total/Sim. Sum                            3.46              2.78              2.42
+----------------------------------------------------------------------------------
+
+Primi 3 film suggeriti a Toby (similarita': similarity_score)
+1. The Night Listener     voto previsto: 3.46
+2. Lady in the Water      voto previsto: 2.78
+3. Just My Luck           voto previsto: 2.42
+
+Confronto delle misure di similarita'
+Utenti                                Pearson  Pos.  Euclidea  Pos.
+Toby - Lisa Rose                         0.99     1      0.35     4
+Toby - Gene Seymour                      0.38     5      0.26     6
+Toby - Michael Phillips                 -1.00     6      0.39     2
+Toby - Claudia Puig                      0.89     3      0.36     3
+Toby - Mick LaSalle                      0.92     2      0.40     1
+Toby - Jack Matthews                     0.66     4      0.27     5
+
+Primi 3 film per Toby con voto medio (solo similarita' > 0)
+1. The Night Listener     voto previsto: 3.29
+2. Lady in the Water      voto previsto: 2.86
+3. Just My Luck           voto previsto: 2.58
+
+Confronto delle previsioni per Toby
+Film                     A: Pears.    B: Eucl.      C: Media
+The Night Listener            3.35        3.46          3.29
+Lady in the Water             2.83        2.78          2.86
+Just My Luck                  2.53        2.42          2.58
