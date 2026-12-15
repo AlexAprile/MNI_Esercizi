@@ -15,6 +15,7 @@ Somma di due matrici quadrate di dimensione N x N
 
 void sommaCPU(float *a, float *b, float *c, int n);
 __global__ void sommaGPU(float *a, float *b, float *c, int n);
+void stampaProprietaGPU(cudaDeviceProp prop);
 void stampaAnalisiOccupancy(cudaDeviceProp prop, int T, int B);
 
 int main() {
@@ -75,15 +76,10 @@ int main() {
     // Recupero proprietà della GPU utilizzata (device 0)
     cudaDeviceProp prop;
     cudaGetDeviceProperties(&prop, 0);
-    printf("\n--- PROPRIETA' GPU RILEVATA ---\n");
-    printf("Dispositivo: %s\n", prop.name);
-    printf("Numero Streaming Multiprocessor (SM): %d\n", prop.multiProcessorCount);
-    printf("Max thread per SM: %d | Max blocchi per SM: %d | Max thread per blocco: %d\n",
-           prop.maxThreadsPerMultiProcessor,
-           prop.maxBlocksPerMultiProcessor,
-           prop.maxThreadsPerBlock);
 
-    // --- TEST DELLE DUE CONFIGURAZIONI DEL KERNEL ---
+    stampaProprietaGPU(prop);
+
+    //  TEST DELLE DUE CONFIGURAZIONI DEL KERNEL 
     for (int k = 0; k < 2; k++) {
         int T = valori_T[k];
 
@@ -93,7 +89,7 @@ int main() {
             continue;
         }
 
-        // Azzero il risultato sul Device e sull'Host prima di ogni test
+        // Azzeramento buffer dei risultati     // da RAM e VRAM
         memset(h_C, 0, nBytes);
         cudaMemset(d_C, 0, nBytes);
 
@@ -138,7 +134,7 @@ int main() {
         printf("Verifica correttezza (errore massimo): %e\n", maxErrore);
     }
 
-    // Stampa delle matrici se N e' piccolo (es. N <= 6)
+    // Stampa delle matrici se N è piccolo (es. N <= 6)
     if (N <= 6) {
         printf("\nMatrice A:\n");
         for (int i = 0; i < N; i++) {
@@ -174,7 +170,7 @@ void sommaCPU(float *a, float *b, float *c, int n) {
     }
 }
 
-// Parallelo - Somma matrici su GPU con griglia 2D e blocchi 2D
+// Parallelo - Somma matrici su GPU con griglia 2D e blocchi 2D     //offset
 __global__ void sommaGPU(float *a, float *b, float *c, int n) {
     int col = threadIdx.x + blockIdx.x * blockDim.x;
     int row = threadIdx.y + blockIdx.y * blockDim.y;
@@ -183,6 +179,17 @@ __global__ void sommaGPU(float *a, float *b, float *c, int n) {
         int idx = row * n + col;
         c[idx] = a[idx] + b[idx];
     }
+}
+
+// Stampa delle proprieta' hardware e della Compute Capability della GPU
+void stampaProprietaGPU(cudaDeviceProp prop) {
+    printf("\n--- PROPRIETA' GPU RILEVATA ---\n");
+        printf("Dispositivo: %s\n", prop.name);
+        printf("Numero Streaming Multiprocessor (SM): %d\n", prop.multiProcessorCount);
+        printf("Max thread per SM: %d | Max blocchi per SM: %d | Max thread per blocco: %d\n",
+            prop.maxThreadsPerMultiProcessor,
+            prop.maxBlocksPerMultiProcessor,
+            prop.maxThreadsPerBlock);
 }
 
 // Calcolo blocchi residenti per SM e thread attivi

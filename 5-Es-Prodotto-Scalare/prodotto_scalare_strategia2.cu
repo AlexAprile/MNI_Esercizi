@@ -32,6 +32,7 @@ int main() {
     cudaDeviceProp prop;
     cudaGetDeviceProperties(&prop, 0);
 
+    // optThreads = 512 threads
     int optThreads = selezionaBlockDimOttimale(prop);
     blockDim.x = optThreads;
     gridDim.x = N / blockDim.x + ((N % blockDim.x) == 0 ? 0 : 1);
@@ -162,8 +163,17 @@ int selezionaBlockDimOttimale(cudaDeviceProp prop) {
         (prop.maxThreadsPerMultiProcessor / candidate) <= prop.maxBlocksPerMultiProcessor) {
         return candidate;
     }
-    return 256; // Fallback universale potenza di 2
+    return 256; // Fallback potenza di 2
 }
+
+// Prodotto scalare interamente seriale
+float prodottoScalareCPU(const float *a, const float *b, int n) {
+    float sum = 0.0f;
+    for (int i = 0; i < n; i++)
+        sum += a[i] * b[i];
+    return sum;
+}
+
 
 // Seriale - Somma finale su host (CPU) dei risultati parziali prodotti dai blocchi GPU
 // produce uno scalare
@@ -174,13 +184,6 @@ float sommaCPU(float *v, int n) {
     return sum;
 }
 
-// Prodotto scalare interamente seriale
-float prodottoScalareCPU(const float *a, const float *b, int n) {
-    float sum = 0.0f;
-    for (int i = 0; i < n; i++)
-        sum += a[i] * b[i];
-    return sum;
-}
 
 // Kernel Strategia II: riduzione ad albero con passo crescente 2^k (1-divergente)
 __global__ void ProdGPU_Reduction_S2(float *v, const float *a, const float *b, int N) {

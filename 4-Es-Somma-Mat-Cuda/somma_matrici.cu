@@ -1,6 +1,6 @@
 /*
 Somma di due matrici rettangolari di dimensione N x M
-Esercitazione 4b: Somma di due Matrici quadrate di dimensione NxM.
+Esercitazione 4b: Somma di due Matrici rettangolari di dimensione NxM.
 
 1. Memorizzazione in array monodimensionali;
 2. Griglia 2D di (Bx, By) blocchi e blocchi 2D di (Tx, Ty) thread;
@@ -15,6 +15,7 @@ Esercitazione 4b: Somma di due Matrici quadrate di dimensione NxM.
 
 void sommaCPU(float *a, float *b, float *c, int n, int m);
 __global__ void sommaGPU(float *a, float *b, float *c, int n, int m);
+void stampaProprietaGPU(cudaDeviceProp prop);
 void selezionaConfigurazioneOttimale(cudaDeviceProp prop, int *Tx, int *Ty);
 void stampaAnalisiOccupancy(cudaDeviceProp prop, int Tx, int Ty, int Bx, int By);
 
@@ -58,26 +59,18 @@ int main() {
     cudaMemcpy(d_A, h_A, nBytes, cudaMemcpyHostToDevice);
     cudaMemcpy(d_B, h_B, nBytes, cudaMemcpyHostToDevice);
 
-    // Azzeramento buffer risultato
+    // Azzeramento buffer dei risultati     // da RAM e VRAM
     memset(h_C, 0, nBytes);
     memset(h_C_cpu, 0, nBytes);
     cudaMemset(d_C, 0, nBytes);
 
-    // Recupero proprieta' e Compute Capability della GPU (device 0)
+    // Recupero proprietà e Compute Capability della GPU
     cudaDeviceProp prop;
     cudaGetDeviceProperties(&prop, 0);
 
-    printf("\n--- PROPRIETA' HARDWARE E COMPUTE CAPABILITY ---\n");
-    printf("Dispositivo: %s\n", prop.name);
-    printf("Compute Capability: %d.%d\n", prop.major, prop.minor);
-    printf("Numero Streaming Multiprocessor (SM): %d\n", prop.multiProcessorCount);
-    printf("Warp size: %d | Max thread/blocco: %d | Max thread/SM: %d | Max blocchi/SM: %d\n",
-           prop.warpSize,
-           prop.maxThreadsPerBlock,
-           prop.maxThreadsPerMultiProcessor,
-           prop.maxBlocksPerMultiProcessor);
+    stampaProprietaGPU(prop);
 
-    // Selezione dell'unica configurazione ottimale (Tx, Ty) per la Compute Capability rilevata
+    // Selezione dell'unica configurazione ottimale (Tx, Ty) per la Compute Capability
     int Tx, Ty;
     selezionaConfigurazioneOttimale(prop, &Tx, &Ty);
 
@@ -128,6 +121,7 @@ int main() {
     cudaEventElapsedTime(&elapsed, start, stop);
     cudaEventDestroy(start);
     cudaEventDestroy(stop);
+    // Tempo CPU
     printf("Tempo CPU = %f ms\n", elapsed);
 
     // Verifica correttezza confronto CPU vs GPU
@@ -174,7 +168,7 @@ void sommaCPU(float *a, float *b, float *c, int n, int m) {
     }
 }
 
-// Parallelo - Somma matrici rettangolari N x M su GPU
+// Parallelo - Somma matrici rettangolari N x M su GPU          //offset
 __global__ void sommaGPU(float *a, float *b, float *c, int n, int m) {
     int col = threadIdx.x + blockIdx.x * blockDim.x;
     int row = threadIdx.y + blockIdx.y * blockDim.y;
@@ -184,6 +178,23 @@ __global__ void sommaGPU(float *a, float *b, float *c, int n, int m) {
         c[idx] = a[idx] + b[idx];
     }
 }
+
+
+
+// Stampa delle proprieta' hardware e della Compute Capability della GPU
+void stampaProprietaGPU(cudaDeviceProp prop) {
+    printf("\n--- PROPRIETA' HARDWARE E COMPUTE CAPABILITY ---\n");
+    printf("Dispositivo: %s\n", prop.name);
+    printf("Compute Capability: %d.%d\n", prop.major, prop.minor);
+    printf("Numero Streaming Multiprocessor (SM): %d\n", prop.multiProcessorCount);
+    printf("Warp size: %d | Max thread/blocco: %d | Max thread/SM: %d | Max blocchi/SM: %d\n",
+           prop.warpSize,
+           prop.maxThreadsPerBlock,
+           prop.maxThreadsPerMultiProcessor,
+           prop.maxBlocksPerMultiProcessor);
+}
+
+
 
 // Selezione configurazione ottimale (Tx, Ty) rispetto alla Compute Capability
 void selezionaConfigurazioneOttimale(cudaDeviceProp prop, int *Tx, int *Ty) {
