@@ -217,6 +217,8 @@ void selezionaConfigurazioneOttimale(cudaDeviceProp prop, int *Tx, int *Ty) {
     }
 }
 
+
+
 // Calcolo blocchi residenti per SM e thread attivi
 void stampaAnalisiOccupancy(cudaDeviceProp prop, int Tx, int Ty, int Bx, int By) {
     int threadsPerBlock = Tx * Ty;
