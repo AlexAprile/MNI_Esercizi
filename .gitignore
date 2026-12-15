@@ -3,7 +3,7 @@
 
 *.exe
 
-/other
+**/other/
 
 // file excell con dati e grafici prestazioni
 // *.xlsx
