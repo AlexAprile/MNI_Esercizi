@@ -96,7 +96,7 @@ int main() {
     // Copia del vettore delle somme parziali dal Device -> Host
     cudaMemcpy(h_v, d_v, nBytesV, cudaMemcpyDeviceToHost);
 
-    // Somma finale sull'host: c = sum_{i=0}^{gridDim.x - 1} w_i
+    // Somma finale sull'host
     // calcolo avviene su CPU
     h_res = sommaCPU(h_v, gridDim.x);
 
@@ -150,23 +150,7 @@ int main() {
     return 0;
 }
 
-// Seleziona una potenza di 2 ottimale in base alla Compute Capability
-int selezionaBlockDimOttimale(cudaDeviceProp prop) {
-    // CC 1.x supporta max 512 thread/blocco: 256 garantisce 100% occupancy (768 o 1024 th/SM)
-    if (prop.major == 1) return 256;
-
-    // Per CC >= 2.0 (7.5 T4 -> 1024 th/SM; 8.6 -> 1536 th/SM; 8.0/9.0 -> 2048 th/SM),
-    // 512 e' potenza di 2 e divide esattamente 1024, 1536 e 2048 (100% occupancy).
-    int candidate = 512;
-    if (candidate <= prop.maxThreadsPerBlock &&
-        (prop.maxThreadsPerMultiProcessor % candidate) == 0 &&
-        (prop.maxThreadsPerMultiProcessor / candidate) <= prop.maxBlocksPerMultiProcessor) {
-        return candidate;
-    }
-    return 256; // Fallback potenza di 2
-}
-
-// Prodotto scalare interamente seriale
+// Prodotto scalare seriale
 float prodottoScalareCPU(const float *a, const float *b, int n) {
     float sum = 0.0f;
     for (int i = 0; i < n; i++)
@@ -195,7 +179,7 @@ __global__ void ProdGPU_Reduction_S2(float *v, const float *a, const float *b, i
 
     // indice globale del thread
     int idx = threadIdx.x + blockIdx.x * blockDim.x;
-    s[menum] = (idx < N) ? (a[idx] * b[idx]) : 0.0f;
+    s[menum] = (idx < N) ? (a[idx] * b[idx]) : 0.0f;    // evitiamo bank conflict
     __syncthreads();
 
     int passi = 0, p = nthrd;
@@ -208,6 +192,7 @@ __global__ void ProdGPU_Reduction_S2(float *v, const float *a, const float *b, i
         int dist = 1 << k;        // 2^k
         int temp = 1 << (k + 1);  // 2^(k+1)
 
+        // divergenza: t inattivi
         if ((menum % temp) == 0) {
             int recvBy = menum + dist;
             if (recvBy < nthrd) {
@@ -220,4 +205,24 @@ __global__ void ProdGPU_Reduction_S2(float *v, const float *a, const float *b, i
     if (menum == 0) {
         v[blockIdx.x] = s[0];
     }
+}
+
+
+
+
+
+// Seleziona una potenza di 2 ottimale in base alla Compute Capability
+int selezionaBlockDimOttimale(cudaDeviceProp prop) {
+    // CC 1.x supporta max 512 thread/blocco: 256 garantisce 100% occupancy (768 o 1024 th/SM)
+    if (prop.major == 1) return 256;
+
+    // Per CC >= 2.0 (7.5 T4 -> 1024 th/SM; 8.6 -> 1536 th/SM; 8.0/9.0 -> 2048 th/SM),
+    // 512 e' potenza di 2 e divide esattamente 1024, 1536 e 2048 (100% occupancy).
+    int candidate = 512;
+    if (candidate <= prop.maxThreadsPerBlock &&
+        (prop.maxThreadsPerMultiProcessor % candidate) == 0 &&
+        (prop.maxThreadsPerMultiProcessor / candidate) <= prop.maxBlocksPerMultiProcessor) {
+        return candidate;
+    }
+    return 256; // Fallback potenza di 2
 }

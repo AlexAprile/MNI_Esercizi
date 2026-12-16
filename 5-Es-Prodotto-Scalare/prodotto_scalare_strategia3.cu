@@ -32,6 +32,7 @@ int main() {
     cudaDeviceProp prop;
     cudaGetDeviceProperties(&prop, 0);
 
+    // optThreads = 512 threads
     int optThreads = selezionaBlockDimOttimale(prop);
     blockDim.x = optThreads;
     gridDim.x = N / blockDim.x + ((N % blockDim.x) == 0 ? 0 : 1);
@@ -89,14 +90,13 @@ int main() {
     cudaEventCreate(&stop);
 
     cudaEventRecord(start);
-
     // Lancio del kernel, viene inclusa anche la dimensione della shared memory dinamica
     ProdGPU_Reduction_S3<<<gridDim, blockDim, sBytes>>>(d_v, d_a, d_b, N);
 
     // Copia del vettore delle somme parziali dal Device -> Host
     cudaMemcpy(h_v, d_v, nBytesV, cudaMemcpyDeviceToHost);
 
-    // Somma finale sull'host: c = sum_{i=0}^{gridDim.x - 1} w_i
+    // Somma finale sull'host
     h_res = sommaCPU(h_v, gridDim.x);
 
     // Calcolato il tempo di fine esecuzione
@@ -109,6 +109,7 @@ int main() {
     cudaEventDestroy(stop);
     printf("Tempo totale Strategia III (GPU + riduzione Host) = %f ms\n", elapsed);
 
+    // /* DEBUG
     // --- CALCOLO SERIALE COMPLETO SU CPU (per confronto tempi e verifica correttezza) ---
     cudaEventCreate(&start);
     cudaEventCreate(&stop);
@@ -135,6 +136,7 @@ int main() {
     }
 
     printf("Risultato [GPU+Host]: %.2f\n", h_res);
+    // /* DEBUG
     printf("Risultato GPU+Host: %.2f | Risultato CPU seriale: %.2f | Errore assoluto: %e\n",
            h_res, h_res_cpu, fabsf(h_res - h_res_cpu));
 
@@ -142,22 +144,6 @@ int main() {
     cudaFree(d_a); cudaFree(d_b); cudaFree(d_v);
 
     return 0;
-}
-
-// Seleziona una potenza di 2 ottimale in base alla Compute Capability
-int selezionaBlockDimOttimale(cudaDeviceProp prop) {
-    // CC 1.x supporta max 512 thread/blocco: 256 garantisce 100% occupancy (768 o 1024 th/SM)
-    if (prop.major == 1) return 256;
-
-    // Per CC >= 2.0 (7.5 T4 -> 1024 th/SM; 8.6 -> 1536 th/SM; 8.0/9.0 -> 2048 th/SM),
-    // 512 e' potenza di 2 e divide esattamente 1024, 1536 e 2048 (100% occupancy).
-    int candidate = 512;
-    if (candidate <= prop.maxThreadsPerBlock &&
-        (prop.maxThreadsPerMultiProcessor % candidate) == 0 &&
-        (prop.maxThreadsPerMultiProcessor / candidate) <= prop.maxBlocksPerMultiProcessor) {
-        return candidate;
-    }
-    return 256; // Fallback universale potenza di 2
 }
 
 // Seriale - Somma finale su host (CPU) dei risultati parziali prodotti dai blocchi GPU
@@ -178,7 +164,7 @@ float prodottoScalareCPU(const float *a, const float *b, int n) {
 }
 
 // Kernel Strategia III: riduzione ad albero con indirizzamento sequenziale
-// (evita divergenza intra-warp e conflitti di accesso ai banchi della shared memory)
+// (evita divergenza nei warp e conflitti di accesso ai banchi della shared memory)
 __global__ void ProdGPU_Reduction_S3(float *v, const float *a, const float *b, int N) {
     int nthrd = blockDim.x;
     int menum = threadIdx.x;
@@ -191,10 +177,11 @@ __global__ void ProdGPU_Reduction_S3(float *v, const float *a, const float *b, i
     s[menum] = (idx < N) ? (a[idx] * b[idx]) : 0.0f;
     __syncthreads();
 
-    // Riduzione in shared memory - Strategia III (stride decrescente: nthrd/2 -> 1)
+    // Riduzione in shared memory - Strategia III (mem cond, no div, no conflitti)
+    // th attivi sempre contigui - e no div
     for (int dist = nthrd >> 1; dist > 0; dist >>= 1) {
         if (menum < dist) {
-            s[menum] += s[menum + dist];
+            s[menum] += s[menum + dist];        // no bkct
         }
         __syncthreads();
     }
@@ -202,4 +189,24 @@ __global__ void ProdGPU_Reduction_S3(float *v, const float *a, const float *b, i
     if (menum == 0) {
         v[blockIdx.x] = s[0];
     }
+}
+
+
+
+
+
+    // Seleziona una potenza di 2 ottimale in base alla Compute Capability
+int selezionaBlockDimOttimale(cudaDeviceProp prop) {
+    // CC 1.x supporta max 512 thread/blocco: 256 garantisce 100% occupancy (768 o 1024 th/SM)
+    if (prop.major == 1) return 256;
+
+    // Per CC >= 2.0 (7.5 T4 -> 1024 th/SM; 8.6 -> 1536 th/SM; 8.0/9.0 -> 2048 th/SM),
+    // 512 e' potenza di 2 e divide esattamente 1024, 1536 e 2048 (100% occupancy).
+    int candidate = 512;
+    if (candidate <= prop.maxThreadsPerBlock &&
+        (prop.maxThreadsPerMultiProcessor % candidate) == 0 &&
+        (prop.maxThreadsPerMultiProcessor / candidate) <= prop.maxBlocksPerMultiProcessor) {
+        return candidate;
+    }
+    return 256; // Fallback universale potenza di 2
 }

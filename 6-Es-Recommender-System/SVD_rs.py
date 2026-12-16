@@ -129,14 +129,8 @@ ax.spines['bottom']
 ax.xaxis.set_ticks_position('bottom')
 ax.yaxis.set_ticks_position('right')
 
-
-# Osserviamo che gli angoli minori sono tra Luke e Pete e tra Luke e Ryne
-# 
 # per quantificare la distanza usiamo la similarità coseno
-# $$
 # similarity (a,b) = (a,b)/(||a|| ||b||)
-# $$
-
 
 print(luke2d.shape)
 
